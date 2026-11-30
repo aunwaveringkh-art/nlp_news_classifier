@@ -1,6 +1,11 @@
-datasets
 pandas
-scikit-learn
 numpy
+scikit-learn
+torch
+transformers
+datasets
+accelerate
+joblib
 matplotlib
 seaborn
+tqdm
