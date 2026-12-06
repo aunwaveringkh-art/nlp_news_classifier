@@ -6,7 +6,6 @@
 import re
 import numpy as np
 import pandas as pd
-from datasets import load_dataset
 from sklearn.model_selection import train_test_split
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.decomposition import TruncatedSVD
@@ -31,7 +30,14 @@ CATEGORIES = {
 def load_data() -> pd.DataFrame:
     """Загружает датасет с Hugging Face."""
     print("[INFO] Загружаем датасет data-silence/rus_news_classifier...")
-    dataset = load_dataset("data-silence/rus_news_classifier")
+    import os
+    from pathlib import Path
+    if os.getenv("NEWS_PARQUET_DIR"):
+        folder = Path(os.environ["NEWS_PARQUET_DIR"])
+        return pd.concat([pd.read_parquet(folder/f"{s}.parquet") for s in ("train", "test")],
+                         ignore_index=True)
+    from datasets import load_dataset
+    dataset = load_dataset("data-silence/rus_news_classifier",revision="b5a11a2d13b1932ef2a9e9bd09fecb3f4e337f40")
     
     dfs = []
     for split_name in dataset.keys():

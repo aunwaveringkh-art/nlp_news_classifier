@@ -1,0 +1,9 @@
+{
+  "accuracy": 0.8646518958005006,
+  "macro_f1": 0.867824410579152,
+  "weighted_f1": 0.8637851474960296,
+  "macro_pr_auc": 0.9260677406987806,
+  "macro_average_precision": 0.9261094009176147,
+  "test_size": 10787,
+  "errors": 1460
+}

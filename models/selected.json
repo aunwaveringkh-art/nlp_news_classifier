@@ -1,0 +1,7 @@
+{
+  "model": "svm_specialist",
+  "validation_macro_f1": {
+    "svm": 0.8720110753309747,
+    "svm_specialist": 0.8726849375253191
+  }
+}

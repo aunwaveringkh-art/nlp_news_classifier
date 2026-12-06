@@ -47,16 +47,10 @@ class BertDataset(Dataset):
         }
 
 def get_predictions_classic(X_test):
-    print("[INFO] Загрузка классической модели (SVM)...")
-    vectorizers = joblib.load(os.path.join(RESULTS_DIR, "vectorizers.pkl"))
-    svm_model = joblib.load(os.path.join(RESULTS_DIR, "svm_model.pkl"))
-    
-    X_test_w = vectorizers['word'].transform(X_test)
-    X_test_c = vectorizers['char'].transform(X_test)
-    X_test_sparse = hstack([X_test_w, X_test_c]).tocsr()
-    
-    preds = svm_model.predict(X_test_sparse)
-    return preds
+    from final.classic import MODELS, features, scores
+    vectors, base, expert = joblib.load(MODELS/'classic.joblib')
+    ranks = scores(base, expert, features(vectors, X_test), hybrid=False)
+    return ranks.argmax(axis=1), ranks
 
 def compute_metrics(y_true, y_pred, y_prob=None):
     metrics = {
@@ -67,7 +61,15 @@ def compute_metrics(y_true, y_pred, y_prob=None):
     if y_prob is not None:
         try:
             metrics["roc_auc_ovr"] = roc_auc_score(y_true, y_prob, multi_class='ovr', average='macro')
-            metrics["pr_auc_ovr"] = average_precision_score(y_true, y_prob, average='macro')
+            from sklearn.preprocessing import label_binarize
+            from sklearn.metrics import precision_recall_curve, auc
+            binary = label_binarize(y_true, classes=np.arange(y_prob.shape[1]))
+            metrics["average_precision_macro"] = average_precision_score(binary,y_prob)
+            areas=[]
+            for k in range(y_prob.shape[1]):
+                precision,recall,_=precision_recall_curve(binary[:,k],y_prob[:,k])
+                areas.append(auc(recall,precision))
+            metrics["pr_auc_ovr"] = float(np.mean(areas))
         except ValueError:
             metrics["roc_auc_ovr"] = None
             metrics["pr_auc_ovr"] = None
@@ -98,8 +100,8 @@ def evaluate():
     all_results = {}
 
     # 1. КЛАССИКА (SVM)
-    classic_preds = get_predictions_classic(X_test)
-    classic_metrics = compute_metrics(y_test, classic_preds)
+    classic_preds, classic_scores = get_predictions_classic(X_test)
+    classic_metrics = compute_metrics(y_test, classic_preds, classic_scores)
     all_results["Classic (SVM)"] = classic_metrics
     plot_confusion_matrix(y_test, classic_preds, "Confusion Matrix - Classic SVM", "cm_classic.png")
 
